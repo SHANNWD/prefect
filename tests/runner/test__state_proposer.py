@@ -129,6 +129,33 @@ class TestStateProposerProposeSubmitting:
         assert result is True
         client.read_flow_run.assert_awaited_once_with(flow_run.id)
 
+    async def test_propose_submitting_returns_true_on_abort_infrastructure_pending(
+        self,
+    ):
+        """When propose_state raises Abort and the re-read shows
+        InfrastructurePending, propose_submitting should return True."""
+        from prefect.states import StateDetails
+
+        client = AsyncMock()
+        server_flow_run = MagicMock()
+        server_flow_run.state = Pending(
+            name="InfrastructurePending",
+            state_details=StateDetails(),
+        )
+        client.read_flow_run = AsyncMock(return_value=server_flow_run)
+        proposer = StateProposer(client=client)
+        flow_run = _make_flow_run()
+
+        with patch(
+            "prefect.runner._state_proposer.propose_state",
+            new_callable=AsyncMock,
+            side_effect=Abort("aborted"),
+        ):
+            result = await proposer.propose_submitting(flow_run)
+
+        assert result is True
+        client.read_flow_run.assert_awaited_once_with(flow_run.id)
+
     async def test_propose_submitting_returns_false_on_abort_read_fails(self):
         """When propose_state raises Abort and re-reading the flow run also
         fails, propose_submitting should return False."""
