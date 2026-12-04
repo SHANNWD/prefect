@@ -87,7 +87,7 @@ class StateProposer:
                 current is not None
                 and current.state is not None
                 and current.state.is_pending()
-                and current.state.name == "Submitting"
+                and current.state.name in {"Submitting", "InfrastructurePending"}
             ):
                 return True
             self._logger.info(
